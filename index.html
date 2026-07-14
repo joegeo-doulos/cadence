@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0E1419">
+<title>Cadence — your day, paced</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --ground:#0E1419;
+  --panel:#161F27;
+  --panel-2:#111A21;
+  --rail:#2A3843;
+  --rail-soft:#1E2A34;
+  --bone:#E9E6DE;
+  --dim:#93A3AF;
+  --faint:#5C6D7A;
+  --steel:#7FA6BE;
+
+  --k-sleep:#3E5A78;
+  --k-school:#6E7F8C;
+  --k-run:#E4713D;
+  --k-deep:#4FB3A0;
+  --k-med:#8FA85F;
+  --k-light:#B0955A;
+  --k-routine:#4A5A66;
+  --k-joy:#C77DB0;
+  --k-open:#232F3A;
+
+  --go:#3FA97F;
+  --warn:#E0A83B;
+  --stop:#D2544C;
+  --r:3px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--ground);color:var(--bone);}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:56px;}
+h1,h2,h3,.lbl,.tab,button,.k,.pill,.blk-name,.stat-k{font-family:"Barlow Condensed",sans-serif;}
+.mono,.time,.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;}
+.wrap{max-width:1000px;margin:0 auto;padding:0 15px;}
+
+header{border-bottom:1px solid var(--rail);background:var(--panel-2);position:sticky;top:0;z-index:30;}
+.mast{display:flex;align-items:baseline;gap:12px;padding:13px 0 9px;flex-wrap:wrap;}
+.mast h1{font-size:29px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;line-height:1;}
+.mast .sub{color:var(--faint);font-size:13px;}
+nav{display:flex;gap:2px;overflow-x:auto;}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--faint);padding:8px 13px;font-size:15px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;cursor:pointer;white-space:nowrap;}
+.tab:hover{color:var(--dim);}
+.tab[aria-selected=true]{color:var(--bone);border-bottom-color:var(--steel);}
+.tab:focus-visible{outline:2px solid var(--steel);outline-offset:-2px;}
+main{padding-top:20px;}
+.view[hidden]{display:none;}
+
+.lbl{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-bottom:5px;font-weight:600;}
+.panel{background:var(--panel);border:1px solid var(--rail);border-radius:var(--r);padding:15px;margin-bottom:15px;}
+.panel>h2{font-size:19px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:11px;font-weight:600;}
+input,select,textarea{width:100%;background:var(--panel-2);border:1px solid var(--rail);color:var(--bone);padding:8px 10px;border-radius:var(--r);font-family:inherit;font-size:14px;}
+input:focus,select:focus{outline:2px solid var(--steel);outline-offset:-1px;}
+button{background:var(--rail);border:1px solid var(--rail);color:var(--bone);padding:8px 15px;border-radius:var(--r);cursor:pointer;font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
+button:hover{background:var(--rail-soft);border-color:var(--steel);}
+button:focus-visible{outline:2px solid var(--steel);outline-offset:2px;}
+button.go{background:var(--steel);border-color:var(--steel);color:#0B1218;}
+button.go:hover{filter:brightness(1.12);background:var(--steel);}
+button.quiet{background:transparent;color:var(--dim);}
+button.danger{background:transparent;color:var(--stop);}
+button:disabled{opacity:.45;cursor:not-allowed;}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end;}
+.row>*{flex:1 1 120px;min-width:0;}
+.row>.shrink{flex:0 0 auto;}
+.hint{color:var(--faint);font-size:13px;line-height:1.55;}
+.hint code{font-family:"IBM Plex Mono",monospace;color:var(--steel);font-size:12.5px;}
+
+/* ---- day header / stress ---- */
+.daybar{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap;}
+.daybar .when{font-family:"Barlow Condensed",sans-serif;font-size:23px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
+.daybar .dt{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--faint);}
+.daybar .sp{margin-left:auto;}
+.nudge{background:transparent;border:1px solid var(--rail);padding:5px 11px;}
+
+.gauge{border:1px solid var(--rail);border-radius:var(--r);background:var(--panel);padding:13px 15px;margin-bottom:14px;}
+.gauge-top{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap;}
+.gauge-n{font-family:"IBM Plex Mono",monospace;font-size:31px;font-weight:500;line-height:1;}
+.gauge-k{font-family:"Barlow Condensed",sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+.gauge-say{flex:1 1 220px;font-size:14px;color:var(--dim);}
+.meter{height:5px;background:var(--rail-soft);border-radius:3px;overflow:hidden;}
+.meter i{display:block;height:100%;border-radius:3px;transition:width .3s;}
+.gsub{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;}
+.gsub div{font-size:12.5px;color:var(--faint);}
+.gsub b{font-family:"IBM Plex Mono",monospace;color:var(--bone);font-weight:500;}
+
+.alert{border-left:3px solid var(--warn);background:var(--panel);padding:10px 13px;margin-bottom:7px;border-radius:0 var(--r) var(--r) 0;font-size:14px;}
+.alert.stop{border-left-color:var(--stop);}
+.alert.ok{border-left-color:var(--go);}
+.alert b{font-weight:600;}
+
+/* ---- THE SPINE (signature) ---- */
+.spine-wrap{position:relative;border:1px solid var(--rail);border-radius:var(--r);background:var(--panel);padding:12px 12px 12px 0;overflow:hidden;}
+.spine{position:relative;margin-left:0;}
+.gut{position:absolute;left:0;top:0;bottom:0;width:96px;}
+.gut svg{position:absolute;inset:0;width:100%;height:100%;}
+.hr-line{position:absolute;left:96px;right:0;border-top:1px solid var(--rail-soft);}
+.hr-lab{position:absolute;left:6px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);transform:translateY(-50%);}
+.now-line{position:absolute;left:96px;right:0;border-top:1px dashed var(--k-run);z-index:5;}
+.now-line::after{content:"now";position:absolute;right:2px;top:-13px;font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--k-run);}
+
+.blk{position:absolute;left:104px;right:4px;border-radius:2px;padding:4px 9px;overflow:hidden;border-left:3px solid var(--rail);background:var(--panel-2);}
+.blk-name{font-size:14.5px;font-weight:600;letter-spacing:.03em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.blk-meta{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.blk.tiny{padding:1px 9px;}
+.blk.tiny .blk-name{font-size:12.5px;font-weight:500;}
+.blk.tiny .blk-meta{display:none;}
+.blk.open{background:var(--k-open);border-left-color:var(--rail-soft);}
+.blk.open .blk-name{color:var(--faint);font-weight:400;}
+.blk.flagged{box-shadow:inset 0 0 0 1px var(--stop);}
+
+.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:12px;}
+.k{display:flex;align-items:center;gap:5px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+.k i{width:9px;height:9px;border-radius:2px;display:block;}
+
+/* ---- tables / lists ---- */
+.tbl-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:600px;}
+th{text-align:left;font-family:"Barlow Condensed",sans-serif;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--rail);white-space:nowrap;}
+td{padding:6px 8px;border-bottom:1px solid var(--rail-soft);}
+tr.done td{opacity:.4;}
+td input,td select{padding:5px 6px;font-size:13.5px;}
+td.n{width:74px;} td.d{width:130px;} td.t{width:108px;} td.x{width:36px;}
+.icon-btn{background:none;border:0;color:var(--faint);padding:3px 5px;letter-spacing:0;}
+.icon-btn:hover{color:var(--stop);background:none;border:0;}
+.tbl-empty{padding:16px 3px;color:var(--faint);font-size:14px;}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;}
+.p-deep{background:rgba(79,179,160,.16);color:var(--k-deep);}
+.p-med{background:rgba(143,168,95,.16);color:var(--k-med);}
+.p-light{background:rgba(176,149,90,.16);color:var(--k-light);}
+.p-hard{background:rgba(228,113,61,.18);color:var(--k-run);}
+.p-mod{background:rgba(224,168,59,.16);color:var(--warn);}
+.p-easy{background:rgba(63,169,127,.16);color:var(--go);}
+
+.drop{border:1px dashed var(--rail);border-radius:var(--r);padding:22px 15px;text-align:center;background:var(--panel-2);cursor:pointer;}
+.drop:hover,.drop.over{border-color:var(--steel);background:var(--panel);}
+.drop .big{font-family:"Barlow Condensed",sans-serif;font-size:17px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;}
+.log{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--dim);background:var(--panel-2);border:1px solid var(--rail);border-radius:var(--r);padding:10px 12px;margin-top:11px;white-space:pre-wrap;word-break:break-word;max-height:210px;overflow:auto;}
+.log .err{color:var(--stop);} .log .ok{color:var(--go);}
+details{border:1px solid var(--rail);border-radius:var(--r);padding:10px 12px;background:var(--panel-2);margin-top:11px;}
+summary{cursor:pointer;font-family:"Barlow Condensed",sans-serif;font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--dim);}
+details pre{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--dim);margin-top:9px;padding:9px;background:var(--ground);border:1px solid var(--rail-soft);border-radius:2px;overflow-x:auto;line-height:1.5;}
+
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--steel);border-radius:var(--r);padding:9px 17px;font-size:14px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.55);max-width:calc(100vw - 30px);text-align:center;}
+.toast.bad{border-color:var(--stop);}
+
+@media (max-width:620px){
+  .mast h1{font-size:23px;}
+  .gut{width:70px;} .hr-line,.now-line{left:70px;} .blk{left:76px;}
+  .gauge-n{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="mast">
+      <h1>Cadence</h1>
+      <span class="sub">your day, paced</span>
+    </div>
+    <nav role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-view="day">Today</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="in">Upload</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="work">Work</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="life">Life</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="setup">Settings</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= DAY ================= -->
+<section class="view" id="view-day">
+  <div class="daybar">
+    <span class="when" id="d-when">Today</span>
+    <span class="dt" id="d-date"></span>
+    <span class="sp"></span>
+    <button class="nudge shrink" id="d-prev">‹ Prev</button>
+    <button class="nudge shrink" id="d-today">Today</button>
+    <button class="nudge shrink" id="d-next">Next ›</button>
+  </div>
+
+  <div class="gauge">
+    <div class="gauge-top">
+      <span class="gauge-n" id="g-n">—</span>
+      <span class="gauge-k">Load</span>
+      <span class="gauge-say" id="g-say"></span>
+    </div>
+    <div class="meter"><i id="g-bar" style="width:0%"></i></div>
+    <div class="gsub" id="g-sub"></div>
+  </div>
+
+  <div id="d-alerts"></div>
+
+  <div class="spine-wrap">
+    <div class="spine" id="spine"></div>
+  </div>
+
+  <div class="legend">
+    <span class="k"><i style="background:var(--k-sleep)"></i>Sleep</span>
+    <span class="k"><i style="background:var(--k-school)"></i>Fixed</span>
+    <span class="k"><i style="background:var(--k-run)"></i>Training</span>
+    <span class="k"><i style="background:var(--k-deep)"></i>Deep work</span>
+    <span class="k"><i style="background:var(--k-med)"></i>Medium</span>
+    <span class="k"><i style="background:var(--k-light)"></i>Light</span>
+    <span class="k"><i style="background:var(--k-joy)"></i>Yours</span>
+    <span class="k"><i style="background:var(--k-routine)"></i>Routine</span>
+  </div>
+
+  <div class="panel" style="margin-top:15px">
+    <h2>Second opinion</h2>
+    <p class="hint">The day above was built locally — sleep first, then anchors, then work matched to your energy curve. Send it to Grok when you want it argued with.</p>
+    <div class="row" style="margin-top:11px">
+      <button class="go shrink" id="btn-crit">Critique this day</button>
+      <button class="quiet shrink" id="btn-re">Rebuild</button>
+    </div>
+    <div class="log" id="crit-out" hidden></div>
+  </div>
+</section>
+
+<!-- ================= UPLOAD ================= -->
+<section class="view" id="view-in" hidden>
+  <div class="panel">
+    <h2>Throw anything at it</h2>
+    <p class="hint">A coach's training plan, a syllabus, your class schedule, a screenshot of a whiteboard. Grok reads it and sorts it into three piles: things that happen at a fixed time, workouts (and how hard), and work with a deadline. A CSV imports with no API call — columns <code>course, title, type, due, weight, hours</code>.</p>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file">
+      <div class="big">Drop a PDF, CSV, or text file</div>
+      <div class="hint" style="margin-top:4px">or tap to choose</div>
+    </div>
+    <input type="file" id="file" accept=".pdf,.csv,.txt,.md" hidden>
+    <div style="margin-top:13px">
+      <label class="lbl" for="paste">Or just paste it</label>
+      <textarea id="paste" rows="5" placeholder="Mon: 6x800m @ 5k pace, 15min warmup&#10;Tue: easy 5 miles&#10;Wed: hills, 8x30s&#10;…"></textarea>
+      <div class="row" style="margin-top:9px"><button class="go shrink" id="btn-paste">Read this</button></div>
+    </div>
+    <div class="log" id="in-log" hidden></div>
+  </div>
+</section>
+
+<!-- ================= WORK ================= -->
+<section class="view" id="view-work" hidden>
+  <div class="panel">
+    <h2>Add work by hand</h2>
+    <div class="row">
+      <div style="flex:1 1 110px"><label class="lbl" for="f-course">Course</label><input id="f-course" placeholder="Chem"></div>
+      <div style="flex:2 1 180px"><label class="lbl" for="f-title">What</label><input id="f-title" placeholder="Lab report"></div>
+      <div style="flex:0 1 120px"><label class="lbl" for="f-dem">Demand</label>
+        <select id="f-dem"><option value="deep">Deep</option><option value="medium" selected>Medium</option><option value="light">Light</option></select></div>
+      <div style="flex:0 1 135px"><label class="lbl" for="f-due">Due</label><input id="f-due" type="date"></div>
+      <div style="flex:0 1 85px"><label class="lbl" for="f-hrs">Hours</label><input id="f-hrs" type="number" min="0.5" step="0.5" value="2"></div>
+      <button class="go shrink" id="btn-add">Add</button>
+    </div>
+    <p class="hint" style="margin-top:9px"><b>Deep</b> = problem sets, math, writing, anything that needs a clear head. <b>Medium</b> = reading, notes, review. <b>Light</b> = flashcards, vocab, busywork. This is the field that decides <i>when</i> in your day it lands.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Everything you owe</h2>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr><th class="x">✓</th><th>Course</th><th>What</th><th class="t">Demand</th><th class="d">Due</th><th class="n">Hrs</th><th class="n">Done</th><th>Status</th><th class="x"></th></tr></thead>
+        <tbody id="tb-work"></tbody>
+      </table>
+    </div>
+    <div class="tbl-empty" id="e-work" hidden>Nothing yet. Upload a syllabus or add something above.</div>
+  </div>
+</section>
+
+<!-- ================= LIFE ================= -->
+<section class="view" id="view-life" hidden>
+  <div class="panel">
+    <h2>Sleep</h2>
+    <p class="hint">Budgeted first, before anything else gets a slot. Bedtime is computed backward from tomorrow's wake — it isn't whatever's left over.</p>
+    <div class="row" style="margin-top:11px">
+      <div><label class="lbl" for="p-sleep">Hours of sleep</label><input id="p-sleep" type="number" min="5" max="12" step="0.25" value="9"></div>
+      <div><label class="lbl" for="p-wake">Default wake</label><input id="p-wake" type="time" value="06:30"></div>
+      <div><label class="lbl" for="p-bed">Latest bedtime</label><input id="p-bed" type="time" value="22:30"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Fixed things</h2>
+    <p class="hint">School, practice, work, church — anything you don't get to move.</p>
+    <div class="row" style="margin-top:11px">
+      <div style="flex:2 1 140px"><label class="lbl" for="v-lab">What</label><input id="v-lab" placeholder="School"></div>
+      <div style="flex:0 1 125px"><label class="lbl" for="v-cat">Kind</label>
+        <select id="v-cat"><option value="school">School</option><option value="practice">Practice</option><option value="work">Work</option><option value="other">Other</option></select></div>
+      <div style="flex:0 1 130px"><label class="lbl" for="v-day">Day</label>
+        <select id="v-day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
+      <div style="flex:0 1 105px"><label class="lbl" for="v-s">From</label><input id="v-s" type="time" value="07:45"></div>
+      <div style="flex:0 1 105px"><label class="lbl" for="v-e">To</label><input id="v-e" type="time" value="14:45"></div>
+      <button class="go shrink" id="btn-fix">Add</button>
+    </div>
+    <div class="row" style="margin-top:9px"><button class="quiet shrink" id="btn-fix5">Add to Mon–Fri</button></div>
+    <div class="tbl-scroll" style="margin-top:13px">
+      <table><thead><tr><th>Day</th><th>What</th><th class="t">Kind</th><th class="t">From</th><th class="t">To</th><th class="x"></th></tr></thead><tbody id="tb-fix"></tbody></table>
+    </div>
+    <div class="tbl-empty" id="e-fix" hidden>No fixed commitments yet.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Training</h2>
+    <p class="hint">Intensity is the point. A hard session flattens your brain for about ninety minutes afterward, so nothing deep gets scheduled into that shadow. An easy run does the opposite — it buys you a sharper couple of hours.</p>
+    <div class="row" style="margin-top:11px">
+      <div style="flex:2 1 150px"><label class="lbl" for="w-lab">Session</label><input id="w-lab" placeholder="6x800m @ 5k pace"></div>
+      <div style="flex:0 1 125px"><label class="lbl" for="w-int">Intensity</label>
+        <select id="w-int"><option value="easy">Easy</option><option value="moderate" selected>Moderate</option><option value="hard">Hard</option></select></div>
+      <div style="flex:0 1 130px"><label class="lbl" for="w-day">Day</label>
+        <select id="w-day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
+      <div style="flex:0 1 105px"><label class="lbl" for="w-s">From</label><input id="w-s" type="time" value="15:15"></div>
+      <div style="flex:0 1 105px"><label class="lbl" for="w-e">To</label><input id="w-e" type="time" value="17:00"></div>
+      <button class="go shrink" id="btn-w">Add</button>
+    </div>
+    <div class="tbl-scroll" style="margin-top:13px">
+      <table><thead><tr><th>Day</th><th>Session</th><th class="t">Intensity</th><th class="t">From</th><th class="t">To</th><th class="x"></th></tr></thead><tbody id="tb-w"></tbody></table>
+    </div>
+    <div class="tbl-empty" id="e-w" hidden>No sessions yet. Upload your XC plan and they'll land here.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Routines</h2>
+    <p class="hint">The small stuff that eats the day. Each one hooks onto an anchor rather than a clock time, so it moves when practice moves.</p>
+    <div class="row" style="margin-top:11px">
+      <div style="flex:2 1 150px"><label class="lbl" for="r-lab">What</label><input id="r-lab" placeholder="Shower"></div>
+      <div style="flex:0 1 85px"><label class="lbl" for="r-min">Minutes</label><input id="r-min" type="number" min="5" step="5" value="15"></div>
+      <div style="flex:1 1 175px"><label class="lbl" for="r-anc">Hooks onto</label>
+        <select id="r-anc">
+          <option value="afterWake">Right after waking</option>
+          <option value="beforeFirst">Just before the first fixed thing</option>
+          <option value="afterLast">Right after the last fixed thing</option>
+          <option value="beforeBed">Right before bed</option>
+        </select></div>
+      <div style="flex:0 1 115px"><label class="lbl" for="r-nb">Not before</label><input id="r-nb" type="time"></div>
+      <button class="go shrink" id="btn-r">Add</button>
+    </div>
+    <p class="hint" style="margin-top:8px">"Not before" is the floor. Dinner hooks onto the end of practice — but on a Saturday when the long run ends at ten in the morning, you don't want dinner at 10:35. Leave it blank for anything that really does follow immediately, like a shower.</p>
+    <div class="tbl-scroll" style="margin-top:13px">
+      <table><thead><tr><th>What</th><th class="n">Min</th><th>Hooks onto</th><th class="t">Not before</th><th class="x"></th></tr></thead><tbody id="tb-r"></tbody></table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Things you love</h2>
+    <p class="hint">Protected, every day. It goes in a low-energy slot on purpose — that time is useless for calculus and perfect for this. If a day can't fit it, that's the day telling you something.</p>
+    <div class="row" style="margin-top:11px">
+      <div style="flex:2 1 170px"><label class="lbl" for="j-lab">What</label><input id="j-lab" placeholder="Guitar / gaming / friends"></div>
+      <div style="flex:0 1 95px"><label class="lbl" for="j-min">Minutes</label><input id="j-min" type="number" min="15" step="15" value="60"></div>
+      <button class="go shrink" id="btn-j">Set</button>
+    </div>
+    <div id="j-now" class="hint" style="margin-top:9px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>How you work</h2>
+    <div class="row">
+      <div><label class="lbl" for="p-min">Shortest block (min)</label><input id="p-min" type="number" min="15" step="5" value="30"></div>
+      <div><label class="lbl" for="p-max">Longest block (min)</label><input id="p-max" type="number" min="30" step="15" value="90"></div>
+      <div><label class="lbl" for="p-cap">Max study hrs / day</label><input id="p-cap" type="number" min="0" max="10" step="0.5" value="3"></div>
+      <div><label class="lbl" for="p-capw">Max study hrs / weekend</label><input id="p-capw" type="number" min="0" max="12" step="0.5" value="4"></div>
+      <div><label class="lbl" for="p-hz">Plan ahead (days)</label><input id="p-hz" type="number" min="3" max="45" value="14"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="view" id="view-setup" hidden>
+  <div class="panel">
+    <h2>Grok</h2>
+    <p class="hint">Your key stays in this browser and goes nowhere but the endpoint below. Get one at console.x.ai.</p>
+    <div class="row" style="margin-top:11px">
+      <div style="flex:2 1 220px"><label class="lbl" for="k-key">API key</label><input id="k-key" type="password" placeholder="xai-…" autocomplete="off"></div>
+      <div style="flex:1 1 140px"><label class="lbl" for="k-model">Model</label><input id="k-model" placeholder="grok-4.5"></div>
+    </div>
+    <div class="row" style="margin-top:9px">
+      <div style="flex:2 1 220px"><label class="lbl" for="k-url">Endpoint</label><input id="k-url" placeholder="https://api.x.ai/v1"></div>
+      <button class="shrink" id="btn-test">Test connection</button>
+    </div>
+    <div class="log" id="t-out" hidden></div>
+    <details>
+      <summary>If the browser blocks the call (CORS)</summary>
+      <p class="hint" style="margin-top:7px">xAI documents server-side calls only, so a browser <code>fetch</code> straight at <code>api.x.ai</code> may be refused before it ever leaves the page — you'll see a network error with no status code. Run this beside the app, then point the endpoint at <code>http://localhost:8787/v1</code>.</p>
+      <pre>pip install flask flask-cors requests
+
+# proxy.py
+from flask import Flask, request
+from flask_cors import CORS
+import requests
+
+app = Flask(__name__)
+CORS(app)
+
+@app.post("/v1/chat/completions")
+def chat():
+    r = requests.post(
+        "https://api.x.ai/v1/chat/completions",
+        headers={
+            "Authorization": request.headers.get("Authorization", ""),
+            "Content-Type": "application/json",
+        },
+        json=request.get_json(),
+        timeout=120,
+    )
+    return (r.text, r.status_code, {"Content-Type": "application/json"})
+
+app.run(port=8787)</pre>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2>Your data</h2>
+    <p class="hint">Stored in this browser only — the phone and the laptop can't see each other. Export here, import there.</p>
+    <div class="row" style="margin-top:11px">
+      <button class="shrink" id="btn-exp">Export</button>
+      <button class="shrink" id="btn-imp">Import</button>
+      <button class="danger shrink" id="btn-wipe">Erase everything</button>
+    </div>
+    <input type="file" id="file-json" accept=".json" hidden>
+  </div>
+
+  <div class="panel">
+    <h2>Put it on your phone</h2>
+    <p class="hint">Host this one file anywhere static — GitHub Pages, a Netlify drop. Open the URL in Safari, hit Share, then Add to Home Screen. Everything but the Grok calls works with no signal.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+
+/* ═══════════ state ═══════════ */
+const KEY = "cadence.v1";
+const DEFAULTS = {
+  settings:{ apiKey:"", model:"grok-4.5", baseUrl:"https://api.x.ai/v1" },
+  tasks:[], fixed:[], workouts:[],
+  routines:[
+    {id:"r1", label:"Shower",            min:15, anchor:"afterWake"},
+    {id:"r2", label:"Breakfast",         min:20, anchor:"afterWake"},
+    {id:"r3", label:"Get ready",         min:15, anchor:"afterWake"},
+    {id:"r4", label:"Travel",            min:20, anchor:"beforeFirst"},
+    {id:"r5", label:"Travel home",       min:20, anchor:"afterLast"},
+    {id:"r6", label:"Shower",            min:15, anchor:"afterLast"},
+    {id:"r7", label:"Dinner",            min:45, anchor:"afterLast", notBefore:"17:30"},
+    {id:"r8", label:"Wind down",         min:30, anchor:"beforeBed"}
+  ],
+  joy:{ label:"Your time", min:60 },
+  prefs:{ sleep:9, wake:"06:30", bed:"22:30", minBlock:30, maxBlock:90, cap:3, capWeekend:4, horizon:14 }
+};
+let state = load();
+let day = null;
+let cursor = today0();
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(!s) return structuredClone(DEFAULTS);
+    return {
+      settings:{...DEFAULTS.settings, ...(s.settings||{})},
+      tasks: s.tasks || [], fixed: s.fixed || [], workouts: s.workouts || [],
+      routines: s.routines || structuredClone(DEFAULTS.routines),
+      joy: {...DEFAULTS.joy, ...(s.joy||{})},
+      prefs:{...DEFAULTS.prefs, ...(s.prefs||{})}
+    };
+  }catch(e){ return structuredClone(DEFAULTS); }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast("Storage is full or blocked.", true); } }
+const uid = () => Math.random().toString(36).slice(2,10);
+
+/* ═══════════ time ═══════════ */
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const toMin = h => { const m=/^(\d{1,2}):(\d{2})/.exec(String(h||"").trim()); return m? Math.min(1440,(+m[1])*60+(+m[2])) : 0; };
+const fromMin = m => String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,"0")+":"+String(Math.round(m)%60).padStart(2,"0");
+function c12(m){ const t=((Math.round(m)%1440)+1440)%1440, h=Math.floor(t/60), mm=t%60;
+  const hh = h%12===0?12:h%12; return hh+":"+String(mm).padStart(2,"0")+(h<12?"am":"pm"); }
+function today0(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); x.setHours(0,0,0,0); return x; }
+const ymd = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function parseYmd(s){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||"")); return m? new Date(+m[1],+m[2]-1,+m[3]) : null; }
+const dayDiff=(a,b)=>Math.round((b-a)/86400000);
+const hrs = n => Math.round(n*10)/10;
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* things happening on a given date */
+const fixedOn   = d => state.fixed.filter(f => f.day === d.getDay()).sort((a,b)=>toMin(a.start)-toMin(b.start));
+const workoutOn = d => state.workouts.filter(w => w.day === d.getDay()).sort((a,b)=>toMin(a.start)-toMin(b.start));
+
+/* ═══════════ THE ENERGY MODEL ═══════════
+   Three things move it, and all three are real:
+
+   1. Circadian. A morning peak, the well-documented early-afternoon trough,
+      a second smaller peak in the early evening, then a fast fall after 9pm.
+   2. Sleep inertia. The first 45 minutes after waking are close to worthless
+      for anything demanding. Don't schedule calculus at 6:35am.
+   3. Training load. A hard session leaves a fatigue shadow — roughly ninety
+      minutes where deep focus is expensive. An easy run is the opposite: a
+      mild lift for a couple of hours afterward.
+
+   Output is a multiplier, ~0.2 to ~1.05.
+════════════════════════════════════════════*/
+const CIRCADIAN = [[0,.20],[5,.30],[6,.55],[7,.75],[9,1.00],[11,.95],[12,.86],
+                   [14,.62],[15,.70],[17,.88],[19,.84],[20,.72],[21,.58],[22,.42],[24,.20]];
+function circadian(min){
+  const h = Math.max(0, Math.min(24, min/60));
+  for(let i=0;i<CIRCADIAN.length-1;i++){
+    const [h0,v0]=CIRCADIAN[i], [h1,v1]=CIRCADIAN[i+1];
+    if(h>=h0 && h<=h1){ const t=(h-h0)/(h1-h0||1); return v0 + (v1-v0)*t; }
+  }
+  return .2;
+}
+const SHADOW = { hard:{dip:.50, mins:90, tail:60}, moderate:{dip:.72, mins:55, tail:45}, easy:{dip:1.05, mins:120, tail:0} };
+function energyAt(min, wakeMin, workouts){
+  let e = circadian(min);
+  const since = min - wakeMin;
+  if(since >= 0 && since < 45) e *= .45 + .55*(since/45);          // inertia
+  for(const w of workouts){
+    const end = toMin(w.end), s = SHADOW[w.intensity] || SHADOW.moderate;
+    const after = min - end;
+    if(after < 0) continue;
+    if(s.dip > 1){ if(after < s.mins) e *= s.dip; continue; }       // easy run: a lift
+    if(after < s.mins) e *= s.dip;
+    else if(after < s.mins + s.tail) e *= s.dip + (1-s.dip)*((after-s.mins)/s.tail);
+  }
+  return Math.max(.05, Math.min(1.1, e));
+}
+const NEED = { deep:.72, medium:.55, light:0 };
+
+/* ═══════════ what must happen today ═══════════
+   Earliest-deadline-first across the whole horizon decides HOW MUCH of each
+   task belongs to today. The energy model then decides WHERE in the day it
+   goes. Deadlines stay safe; the ordering gets smart.
+════════════════════════════════════════════════*/
+function capFor(d){ const we = d.getDay()===0||d.getDay()===6; return (we? state.prefs.capWeekend : state.prefs.cap)*60; }
+
+function studyCapacity(d){
+  // rough free minutes that day, for the EDF pass — bounded by the daily cap
+  const busy = [...fixedOn(d), ...workoutOn(d)].reduce((s,x)=> s + Math.max(0, toMin(x.end)-toMin(x.start)), 0);
+  const routine = state.routines.reduce((s,r)=> s + (+r.min||0), 0);
+  const awake = 24*60 - state.prefs.sleep*60;
+  return Math.max(0, Math.min(capFor(d), awake - busy - routine - (state.joy.min||0)));
+}
+
+function edfAllocate(){
+  const t0 = today0(), hz = Math.max(1, Math.min(45, state.prefs.horizon|0));
+  const days = [];
+  for(let i=0;i<hz;i++){ const d = addDays(t0,i); days.push({date:d, left:studyCapacity(d), give:{}}); }
+
+  const tasks = state.tasks.filter(t=>!t.done).map(t=>({
+    id:t.id, due:parseYmd(t.due), weight:+t.weight||0,
+    remain: Math.max(0, ((+t.estHours||0) - (+t.doneHours||0)) * 60)
+  })).filter(t => t.remain > 0 && t.due);
+
+  for(const dy of days){
+    while(dy.left >= 15){
+      let best = null;
+      for(const t of tasks){
+        if(t.remain <= 0) continue;
+        if(!best || +t.due < +best.due || (+t.due === +best.due && t.weight > best.weight)) best = t;
+      }
+      if(!best) break;
+      const give = Math.min(best.remain, dy.left);
+      dy.give[best.id] = (dy.give[best.id]||0) + give;
+      best.remain -= give;
+      dy.left -= give;
+    }
+  }
+  const slips = tasks.filter(t=>t.remain>0.5).map(t=>({
+    id:t.id, short: hrs(t.remain/60), daysLeft: dayDiff(t0, t.due)
+  }));
+  return { days, slips };
+}
+
+/* ═══════════ build one day ═══════════ */
+function wakeFor(d){
+  const first = fixedOn(d)[0] || workoutOn(d)[0];
+  const before = state.routines.filter(r=>r.anchor==="beforeFirst").reduce((s,r)=>s+(+r.min||0),0);
+  const after  = state.routines.filter(r=>r.anchor==="afterWake").reduce((s,r)=>s+(+r.min||0),0);
+  if(!first) return toMin(state.prefs.wake);
+  return Math.max(0, toMin(first.start) - before - after);
+}
+function buildDay(date){
+  const P = state.prefs;
+  const fixed = fixedOn(date), works = workoutOn(date);
+  const wake = wakeFor(date);
+
+  // sleep is budgeted FIRST: lights out is tomorrow's wake, minus the sleep target
+  const wakeTom = wakeFor(addDays(date,1));
+  let out = wakeTom - P.sleep*60;
+  if(out < 0) out += 1440;
+  const latest = toMin(P.bed);
+  let sleepShort = 0;
+  if(out > latest){ sleepShort = out - latest; out = latest; }
+  if(out < wake + 240) out = Math.min(latest, wake + 240);      // guard against nonsense
+  const lightsOut = out;
+
+  const blocks = [];
+  const add = (s,e,kind,name,meta,flag) => { if(e>s) blocks.push({s,e,kind,name,meta:meta||"",flag:!!flag}); };
+
+  for(const f of fixed) add(toMin(f.start), toMin(f.end), f.category==="practice"?"run":"fixed", f.label, f.category);
+  for(const w of works) add(toMin(w.start), toMin(w.end), "run", w.label, w.intensity + " session");
+
+  // routines chain off anchors, not off the clock
+  const anchors = [...fixed, ...works].sort((a,b)=>toMin(a.start)-toMin(b.start));
+  const firstStart = anchors.length ? toMin(anchors[0].start) : null;
+  const lastEnd    = anchors.length ? Math.max(...anchors.map(a=>toMin(a.end))) : null;
+
+  let c = wake;
+  for(const r of state.routines.filter(x=>x.anchor==="afterWake")){ add(c, c+(+r.min||0), "routine", r.label); c += (+r.min||0); }
+
+  if(firstStart !== null){
+    let b = firstStart;
+    const pre = state.routines.filter(x=>x.anchor==="beforeFirst");
+    for(let i=pre.length-1;i>=0;i--){ const m=+pre[i].min||0; add(b-m, b, "routine", pre[i].label); b -= m; }
+  }
+  if(lastEnd !== null){
+    /* An anchor alone isn't enough. "After the last fixed thing" puts dinner at
+       6pm on a school day and at 10:35am on a Saturday when the long run ends at
+       ten. Meals need a floor as well as a hook. */
+    let a = lastEnd;
+    for(const r of state.routines.filter(x=>x.anchor==="afterLast")){
+      const m = +r.min || 0;
+      const s = r.notBefore ? Math.max(a, toMin(r.notBefore)) : a;
+      add(s, s+m, "routine", r.label);
+      a = s + m;
+    }
+  }
+  let bedc = lightsOut;
+  const pre = state.routines.filter(x=>x.anchor==="beforeBed");
+  for(let i=pre.length-1;i>=0;i--){ const m=+pre[i].min||0; add(bedc-m, bedc, "routine", pre[i].label); bedc -= m; }
+
+  // free cells, 15 min each
+  const busy = blocks.map(b=>[b.s,b.e]).sort((a,b)=>a[0]-b[0]);
+  const taken = m => busy.some(([s,e]) => m >= s && m < e);
+  const cells = [];
+  for(let m = Math.ceil(wake/15)*15; m + 15 <= lightsOut; m += 15){
+    if(!taken(m) && !taken(m+14)) cells.push({ m, e: energyAt(m+7, wake, works), used:false });
+  }
+
+  // today's homework, from the EDF pass
+  const alloc = edfAllocate();
+  const slot = alloc.days.find(x => ymd(x.date) === ymd(date));
+  const owed = [];
+  if(slot) for(const [id, mins] of Object.entries(slot.give)){
+    const t = state.tasks.find(x => x.id === id);
+    if(t) owed.push({ task:t, mins, demand: t.demand || "medium" });
+  }
+  const RANK = { deep:0, medium:1, light:2 };
+  owed.sort((a,b) => RANK[a.demand]-RANK[b.demand] ||
+                     (+parseYmd(a.task.due) || 9e15) - (+parseYmd(b.task.due) || 9e15));
+
+  // work that gets nothing today but is due soon — say where it actually went
+  const deferred = [];
+  for(const t of state.tasks){
+    if(t.done || !t.due) continue;
+    if(slot && slot.give[t.id]) continue;
+    const due = parseYmd(t.due);
+    if(dayDiff(date, due) < 0 || dayDiff(date, due) > 3) continue;
+    if(alloc.slips.some(s => s.id === t.id)) continue;
+    const first = alloc.days.find(x => x.give[t.id] && +x.date > +date);
+    if(first) deferred.push({ title:t.title, on:first.date, due });
+  }
+
+  // find the best contiguous run of free cells for a piece of work
+  function bestRun(want, need){
+    let best = null;
+    for(let i=0;i<cells.length;i++){
+      if(cells[i].used) continue;
+      let sum=0, n=0;
+      for(let j=i;j<cells.length && n*15 < want;j++){
+        if(cells[j].used) break;
+        if(j>i && cells[j].m !== cells[j-1].m+15) break;
+        sum += cells[j].e; n++;
+        const len = n*15;
+        if(len < Math.min(want, P.minBlock)) continue;
+        const avg = sum/n;
+        const ok = avg >= need;
+        const score = (ok ? 1000 : 0) + avg*100 + (len/want)*10;
+        if(!best || score > best.score) best = { i, n, len, avg, ok, score };
+      }
+    }
+    return best;
+  }
+
+  const flags = [];
+  for(const o of owed){
+    /* Split evenly rather than greedily. Grabbing maxBlock until the work runs
+       out leaves a 15-minute tail, and fifteen minutes of calculus is not a
+       thing that exists — you spend it finding your place. Two 75s beat 90+45+15. */
+    const nChunks = Math.max(1, Math.ceil(o.mins / P.maxBlock));
+    const size = Math.max(15, Math.round(o.mins / nChunks / 15) * 15);
+    let left = o.mins, guard = 0;
+
+    while(left >= 15 && guard++ < 12){
+      const want = Math.min(left, size);
+      const run = bestRun(want, NEED[o.demand]);
+      if(!run) break;
+      for(let k=run.i;k<run.i+run.n;k++) cells[k].used = true;
+      const s = cells[run.i].m, e = s + run.n*15;
+      const kind = o.demand === "deep" ? "deep" : o.demand === "light" ? "light" : "med";
+      const bad = !run.ok && o.demand !== "light";
+      add(s, e, kind, (o.task.course ? o.task.course + " — " : "") + o.task.title,
+          o.demand + " · " + hrs(run.n*15/60) + "h", bad);
+      if(bad){
+        const dipped = works.some(w => s >= toMin(w.end) && s - toMin(w.end) < 150 && w.intensity !== "easy");
+        const why = dipped ? "it sits in the shadow of today's session"
+                  : s >= 20*60 ? "it's late and you're running out of day"
+                  : "there's nothing better left";
+        flags.push(`<b>${esc(o.task.title)}</b> is ${o.demand} work landing at ${c12(s)}, where you're at ${Math.round(run.avg*100)}% — ${why}. Expect it to take about half again as long. Moving it to tomorrow morning would cost you less.`);
+      }
+      left -= run.n*15;
+    }
+    if(left >= 15) flags.push(`<b>${esc(o.task.title)}</b> — ${hrs(left/60)}h of it didn't fit anywhere today.`);
+  }
+
+  // the thing you love: deliberately placed in a LOW-energy slot
+  let joyPlaced = false;
+  if(state.joy.min > 0){
+    const want = +state.joy.min;
+    let best = null;
+    for(let i=0;i<cells.length;i++){
+      if(cells[i].used) continue;
+      let n=0, sum=0;
+      for(let j=i;j<cells.length && n*15 < want;j++){
+        if(cells[j].used) break;
+        if(j>i && cells[j].m !== cells[j-1].m+15) break;
+        sum += cells[j].e; n++;
+      }
+      if(n*15 >= Math.min(want, 30)){
+        const avg = sum/n;
+        const score = -avg*100 + (cells[i].m > 16*60 ? 22 : 0) + (n*15/want)*8;   // low energy, evening
+        if(!best || score > best.score) best = { i, n, score };
+      }
+    }
+    if(best){
+      for(let k=best.i;k<best.i+best.n;k++) cells[k].used = true;
+      add(cells[best.i].m, cells[best.i].m + best.n*15, "joy", state.joy.label || "Your time", hrs(best.n*15/60)+"h");
+      joyPlaced = true;
+    }
+  }
+
+  // sleep bookends + whatever's still open
+  add(0, wake, "sleep", "Asleep", hrs(wake/60)+"h");
+  add(lightsOut, 1440, "sleep", "Asleep", hrs((1440-lightsOut)/60)+"h");
+
+  const open = [];
+  let run = null;
+  for(const c2 of cells){
+    if(c2.used){ if(run){ open.push(run); run=null; } continue; }
+    if(run && c2.m === run.e) run.e = c2.m+15;
+    else { if(run) open.push(run); run = { s:c2.m, e:c2.m+15 }; }
+  }
+  if(run) open.push(run);
+  const bufferMin = open.reduce((s,o)=> s + (o.e-o.s), 0);
+  for(const o of open) if(o.e - o.s >= 15) add(o.s, o.e, "open", "Open", hrs((o.e-o.s)/60)+"h");
+
+  blocks.sort((a,b)=> a.s - b.s || a.e - b.e);
+
+  const awake = lightsOut - wake;
+  const studyMin = blocks.filter(b=>["deep","med","light"].includes(b.kind)).reduce((s,b)=>s+(b.e-b.s),0);
+
+  /* Load is STRAIN, not occupancy. School and practice are the same every day —
+     counting them just pins every athlete at 100 and tells you nothing. What
+     actually varies, and what actually hurts, is this: */
+  const cap = Math.max(60, capFor(date));
+  let load = 0;
+  load += 34 * Math.min(1, studyMin / cap);                    // homework, against your own ceiling
+  load += 24 * (1 - Math.min(1, bufferMin / 90));              // no slack is its own kind of tired
+  load += sleepShort > 0 ? Math.min(18, 6 + sleepShort/10) : 0;// sleeping short poisons the next day too
+  load += works.some(w => w.intensity === "hard") ? 9 : 0;     // a hard session is real load
+  load += Math.min(20, 10 * flags.length);                     // work jammed into slots that can't hold it
+  load += (!joyPlaced && state.joy.min > 0) ? 11 : 0;
+  load += Math.min(15, 5 * alloc.slips.length);
+  const fixedMin = [...fixed, ...works].reduce((s,x)=>s+Math.max(0,toMin(x.end)-toMin(x.start)),0);
+  load += fixedMin > 9*60 ? 8 : 0;                             // a genuinely long day out of the house
+  load = Math.max(0, Math.min(100, Math.round(load)));
+
+  return { date, wake, lightsOut, blocks, flags, slips:alloc.slips, deferred,
+           bufferMin, sleepShort, joyPlaced, load, awake, studyMin, cap,
+           sleepHrs: hrs((1440 - lightsOut + wake)/60), works };
+}
+
+/* ═══════════ render ═══════════ */
+const $ = id => document.getElementById(id);
+const PX = 1.15;                                   // pixels per minute
+
+function render(){
+  day = buildDay(cursor);
+  renderHead(); renderGauge(); renderAlerts(); renderSpine();
+  renderWork(); renderFix(); renderW(); renderR(); renderJoy();
+}
+
+function renderHead(){
+  const t = today0(), n = dayDiff(t, cursor);
+  $("d-when").textContent = n===0 ? "Today" : n===1 ? "Tomorrow" : n===-1 ? "Yesterday" : DAYS[cursor.getDay()];
+  $("d-date").textContent = SHORT[cursor.getDay()] + " " + (cursor.getMonth()+1) + "/" + cursor.getDate();
+}
+
+function renderGauge(){
+  const L = day.load;
+  const col = L < 55 ? "var(--go)" : L < 78 ? "var(--warn)" : "var(--stop)";
+  const say = L < 40 ? "Light day. There's room here — use it or bank it."
+            : L < 55 ? "Sustainable. This is what a good week looks like."
+            : L < 70 ? "Full, but it holds together. Don't add anything."
+            : L < 85 ? "Tight. One thing going wrong and something gets dropped."
+            : "Overloaded. This day doesn't survive contact with reality — cut something now, on purpose, rather than at 11pm by accident.";
+  $("g-n").textContent = L;
+  $("g-n").style.color = col;
+  $("g-bar").style.width = L + "%";
+  $("g-bar").style.background = col;
+  $("g-say").textContent = say;
+  $("g-sub").innerHTML = `
+    <div>Sleep <b>${day.sleepHrs}h</b></div>
+    <div>Study <b>${hrs(day.studyMin/60)}h</b> of ${hrs(day.cap/60)}h</div>
+    <div>Slack <b>${hrs(day.bufferMin/60)}h</b></div>
+    <div>Up at <b>${c12(day.wake)}</b></div>
+    <div>Lights out <b>${c12(day.lightsOut)}</b></div>`;
+}
+
+function renderAlerts(){
+  const b = [];
+  if(day.sleepShort > 0)
+    b.push(`<div class="alert stop"><b>Sleep is short by ${hrs(day.sleepShort/60)}h.</b> To get your full night you'd have to be asleep before your own latest bedtime. Something comes off the day, or the target moves — but the target is the thing that makes everything else work, so move it last.</div>`);
+  for(const f of day.flags) b.push(`<div class="alert stop">${f}</div>`);
+  for(const s of day.slips){
+    const t = state.tasks.find(x=>x.id===s.id); if(!t) continue;
+    b.push(`<div class="alert stop"><b>${esc(t.title)}</b> won't fit before it's due — short ${s.short}h, ${s.daysLeft<0?"already overdue":"due in "+s.daysLeft+"d"}. Start it sooner or make it smaller.</div>`);
+  }
+  if(!day.joyPlaced && state.joy.min > 0)
+    b.push(`<div class="alert"><b>No room for ${esc((state.joy.label||"your time").toLowerCase())} today.</b> That isn't a scheduling failure, it's the actual problem — a day with nothing of your own in it is the one you'll come to dread.</div>`);
+  if(day.bufferMin < 45 && day.load > 55)
+    b.push(`<div class="alert"><b>${hrs(day.bufferMin/60)}h of slack.</b> Nothing here absorbs a late bus, a long practice, or a bad night.</div>`);
+
+  for(const d of day.deferred){
+    const w = dayDiff(day.date, d.on);
+    const when = w===1 ? "tomorrow" : SHORT[d.on.getDay()]+" "+(d.on.getMonth()+1)+"/"+d.on.getDate();
+    b.push(`<div class="alert" style="border-left-color:var(--rail)"><b>${esc(d.title)}</b> gets no time today — the day is full and it isn't due yet. It's on ${when}.</div>`);
+  }
+
+  const hasWork = day.blocks.some(x=>["deep","med","light"].includes(x.kind));
+  if(!b.length && hasWork)
+    b.push(`<div class="alert ok">You sleep ${day.sleepHrs}h, the work fits, and you get ${esc((state.joy.label||"your time").toLowerCase())}. Go.</div>`);
+  $("d-alerts").innerHTML = b.join("");
+}
+
+const KIND_COLOR = { sleep:"var(--k-sleep)", fixed:"var(--k-school)", run:"var(--k-run)",
+  deep:"var(--k-deep)", med:"var(--k-med)", light:"var(--k-light)",
+  joy:"var(--k-joy)", routine:"var(--k-routine)", open:"var(--rail-soft)" };
+
+function renderSpine(){
+  const A = Math.max(0, day.wake - 45), B = Math.min(1440, day.lightsOut + 45);
+  const H = (B - A) * PX;
+  const el = $("spine");
+  el.style.height = H + "px";
+
+  const y = m => (m - A) * PX;
+  const out = [];
+
+  // the energy curve — this is the whole argument of the app, drawn
+  const pts = [];
+  for(let m = A; m <= B; m += 10){
+    const e = energyAt(m, day.wake, day.works);
+    const x = 8 + (1 - Math.min(1, e/1.1)) * 68;         // high energy hugs the right
+    pts.push([x, y(m)]);
+  }
+  const path = pts.map((p,i)=> (i?"L":"M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const fill = path + ` L 76 ${H.toFixed(1)} L 76 0 Z`;
+  out.push(`<div class="gut"><svg viewBox="0 0 96 ${H.toFixed(0)}" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="eg" x1="0" x2="1">
+      <stop offset="0" stop-color="#7FA6BE" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#7FA6BE" stop-opacity=".20"/>
+    </linearGradient></defs>
+    <path d="${fill}" fill="url(#eg)"/>
+    <path d="${path}" fill="none" stroke="#7FA6BE" stroke-width="1.4" stroke-opacity=".75"/>
+  </svg></div>`);
+
+  for(let h = Math.ceil(A/60); h*60 <= B; h++){
+    out.push(`<div class="hr-line" style="top:${y(h*60)}px"></div>`);
+    out.push(`<div class="hr-lab" style="top:${y(h*60)}px">${(h%12===0?12:h%12)}${h<12||h===24?"a":"p"}</div>`);
+  }
+
+  const now = new Date();
+  if(ymd(now) === ymd(day.date)){
+    const nm = now.getHours()*60 + now.getMinutes();
+    if(nm > A && nm < B) out.push(`<div class="now-line" style="top:${y(nm)}px"></div>`);
+  }
+
+  for(const b of day.blocks){
+    if(b.e <= A || b.s >= B) continue;
+    const s = Math.max(A, b.s), e = Math.min(B, b.e);
+    const h = (e - s) * PX;
+    if(h < 8) continue;
+    out.push(`<div class="blk ${b.kind==="open"?"open":""} ${h<34?"tiny":""} ${b.flag?"flagged":""}"
+      style="top:${y(s)}px;height:${h-2}px;border-left-color:${KIND_COLOR[b.kind]}">
+      <div class="blk-name">${esc(b.name)}</div>
+      <div class="blk-meta">${c12(b.s)}–${c12(b.e)}${b.meta?" · "+esc(b.meta):""}</div>
+    </div>`);
+  }
+  el.innerHTML = out.join("");
+}
+
+function statusOf(t){
+  if(t.done) return `<span style="color:var(--faint)">Done</span>`;
+  const due = parseYmd(t.due);
+  if(!due) return `<span style="color:var(--warn)">No date</span>`;
+  const n = dayDiff(today0(), due);
+  if(day && day.slips.some(s=>s.id===t.id)) return `<span style="color:var(--stop)">Slipping</span>`;
+  if(n < 0) return `<span style="color:var(--stop)">Overdue</span>`;
+  if(n <= 1) return `<span style="color:var(--warn)">Tight</span>`;
+  return `<span style="color:var(--go)">On time</span>`;
+}
+function renderWork(){
+  const rows = [...state.tasks].sort((a,b)=> (a.done?1:0)-(b.done?1:0) ||
+    ((+parseYmd(a.due))||9e15) - ((+parseYmd(b.due))||9e15));
+  $("e-work").hidden = rows.length > 0;
+  $("tb-work").innerHTML = rows.map(t=>`<tr class="${t.done?"done":""}" data-id="${t.id}">
+    <td class="x"><input type="checkbox" data-f="done" ${t.done?"checked":""} style="width:auto" aria-label="Done"></td>
+    <td><input data-f="course" value="${esc(t.course||"")}"></td>
+    <td><input data-f="title" value="${esc(t.title||"")}"></td>
+    <td class="t"><select data-f="demand">
+      <option value="deep"${t.demand==="deep"?" selected":""}>Deep</option>
+      <option value="medium"${(t.demand||"medium")==="medium"?" selected":""}>Medium</option>
+      <option value="light"${t.demand==="light"?" selected":""}>Light</option>
+    </select></td>
+    <td class="d"><input type="date" data-f="due" value="${esc(t.due||"")}"></td>
+    <td class="n"><input type="number" data-f="estHours" min="0" step="0.5" value="${+t.estHours||0}"></td>
+    <td class="n"><input type="number" data-f="doneHours" min="0" step="0.5" value="${+t.doneHours||0}"></td>
+    <td>${statusOf(t)}</td>
+    <td class="x"><button class="icon-btn" data-del="${t.id}" aria-label="Remove">✕</button></td></tr>`).join("");
+}
+function renderFix(){
+  const rows = [...state.fixed].sort((a,b)=> ((a.day+6)%7)-((b.day+6)%7) || toMin(a.start)-toMin(b.start));
+  $("e-fix").hidden = rows.length > 0;
+  $("tb-fix").innerHTML = rows.map(f=>`<tr>
+    <td>${DAYS[f.day]}</td><td>${esc(f.label)}</td><td class="t">${esc(f.category)}</td>
+    <td class="t mono">${f.start}</td><td class="t mono">${f.end}</td>
+    <td class="x"><button class="icon-btn" data-delfix="${f.id}" aria-label="Remove">✕</button></td></tr>`).join("");
+}
+function renderW(){
+  const rows = [...state.workouts].sort((a,b)=> ((a.day+6)%7)-((b.day+6)%7) || toMin(a.start)-toMin(b.start));
+  $("e-w").hidden = rows.length > 0;
+  const P = {easy:"p-easy", moderate:"p-mod", hard:"p-hard"};
+  $("tb-w").innerHTML = rows.map(w=>`<tr>
+    <td>${DAYS[w.day]}</td><td>${esc(w.label)}</td>
+    <td class="t"><span class="pill ${P[w.intensity]||"p-mod"}">${esc(w.intensity)}</span></td>
+    <td class="t mono">${w.start}</td><td class="t mono">${w.end}</td>
+    <td class="x"><button class="icon-btn" data-delw="${w.id}" aria-label="Remove">✕</button></td></tr>`).join("");
+}
+const ANC = { afterWake:"After waking", beforeFirst:"Before the first fixed thing",
+              afterLast:"After the last fixed thing", beforeBed:"Before bed" };
+function renderR(){
+  $("tb-r").innerHTML = state.routines.map(r=>`<tr>
+    <td>${esc(r.label)}</td><td class="n mono">${r.min}</td><td>${ANC[r.anchor]||r.anchor}</td>
+    <td class="t mono">${r.notBefore ? esc(r.notBefore) : "—"}</td>
+    <td class="x"><button class="icon-btn" data-delr="${r.id}" aria-label="Remove">✕</button></td></tr>`).join("");
+}
+function renderJoy(){
+  $("j-now").textContent = state.joy.min > 0
+    ? `Protecting ${state.joy.min} minutes a day for ${state.joy.label}.`
+    : "Nothing protected. Set something — a day with no slack in it is a day you'll dread.";
+}
+
+/* ═══════════ Grok ═══════════ */
+async function grok(messages, wantJson){
+  const {apiKey, model, baseUrl} = state.settings;
+  if(!apiKey) throw new Error("No API key. Settings → paste your xAI key.");
+  let res;
+  try{
+    res = await fetch(String(baseUrl||"").replace(/\/+$/,"") + "/chat/completions", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+apiKey },
+      body: JSON.stringify({ model: model||"grok-4.5", messages,
+        ...(wantJson ? {response_format:{type:"json_object"}} : {}) })
+    });
+  }catch(e){ throw new Error("The request never left the browser — almost certainly CORS. See Settings."); }
+  if(!res.ok){ const t = await res.text().catch(()=>""); throw new Error(res.status+" "+res.statusText+(t?" — "+t.slice(0,220):"")); }
+  const d = await res.json();
+  const txt = d?.choices?.[0]?.message?.content;
+  if(!txt) throw new Error("Empty response.");
+  return txt;
+}
+const defence = s => String(s).replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim();
+
+const READ_PROMPT = `You sort a student-athlete's documents into a schedule. Return ONLY JSON, no prose, no fences:
+
+{"fixed":[{"label":"","category":"school|practice|work|other","day":0,"start":"HH:MM","end":"HH:MM"}],
+ "workouts":[{"label":"","intensity":"easy|moderate|hard","day":0,"start":"HH:MM","end":"HH:MM"}],
+ "tasks":[{"course":"","title":"","due":"YYYY-MM-DD","estHours":0,"demand":"deep|medium|light"}]}
+
+day: 0=Sunday … 6=Saturday.
+
+INTENSITY — this drives everything downstream, get it right:
+- hard: intervals, repeats, tempo, threshold, race pace, hills, time trial, a race
+- moderate: steady/progression runs, long runs, fartlek, strides, lifting
+- easy: recovery runs, shakeouts, easy miles, cross-training, stretching
+If a session lists reps at a pace (e.g. 6x800m @ 5k pace) it is hard. Give a realistic start/end including warmup and cooldown; if the plan gives no clock time, assume practice runs 15:15–17:00 on weekdays.
+
+DEMAND — what the work costs your brain:
+- deep: problem sets, math, physics, chemistry, coding, essays, studying for an exam
+- medium: reading, note-taking, review, lab writeups
+- light: flashcards, vocab, worksheets, admin, printing
+
+estHours: honest time for a competent student. Never 0.
+Resolve relative dates against today's date, given below. Skip readings assigned as background with no deliverable.
+Any pile with nothing in it comes back as an empty array.`;
+
+async function readText(text, srcName){
+  const log = $("in-log"); log.hidden = false;
+  const say = (m,c="") => { log.innerHTML += `<span class="${c}">${esc(m)}</span>\n`; log.scrollTop = 1e6; };
+  log.innerHTML = "";
+  say(`Reading ${srcName} — ${text.length.toLocaleString()} characters.`);
+  if(!state.settings.apiKey) throw new Error("This needs Grok to interpret. Add your key in Settings, or import a CSV.");
+  say(`Sending to ${state.settings.model}…`);
+
+  const raw = await grok([
+    { role:"system", content: READ_PROMPT },
+    { role:"user", content:`Today is ${ymd(new Date())}, a ${DAYS[new Date().getDay()]}.\n\n${text.slice(0,60000)}` }
+  ], true);
+  const o = JSON.parse(defence(raw));
+
+  let nf=0, nw=0, nt=0;
+  for(const f of (o.fixed||[])){
+    if(!f.label || f.day==null) continue;
+    state.fixed.push({ id:uid(), label:String(f.label), category:f.category||"other",
+      day:+f.day||0, start:f.start||"08:00", end:f.end||"09:00" }); nf++;
+  }
+  for(const w of (o.workouts||[])){
+    if(!w.label || w.day==null) continue;
+    const it = ["easy","moderate","hard"].includes(w.intensity) ? w.intensity : "moderate";
+    state.workouts.push({ id:uid(), label:String(w.label), intensity:it,
+      day:+w.day||0, start:w.start||"15:15", end:w.end||"17:00" }); nw++;
+  }
+  for(const t of (o.tasks||[])){
+    if(!t.title) continue;
+    const dup = state.tasks.some(x => x.title.toLowerCase()===String(t.title).toLowerCase() && x.due===t.due);
+    if(dup) continue;
+    state.tasks.push({ id:uid(), course:t.course||"", title:String(t.title),
+      due:t.due||"", estHours:Math.max(.5,+t.estHours||2),
+      demand:["deep","medium","light"].includes(t.demand)?t.demand:"medium",
+      doneHours:0, weight:0, done:false }); nt++;
+  }
+  save(); render();
+  say(`${nw} workout${nw===1?"":"s"}, ${nf} fixed thing${nf===1?"":"s"}, ${nt} task${nt===1?"":"s"}.`, "ok");
+  say(`Check the intensity and hour estimates before you trust the day — they're Grok's guesses until you correct them.`);
+  toast("Read it.");
+}
+
+async function pdfText(file){
+  if(!window.pdfjsLib) throw new Error("The PDF reader didn't load — check your connection and reload.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+  const p = [];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg = await pdf.getPage(i);
+    p.push((await pg.getTextContent()).items.map(x=>x.str).join(" "));
+  }
+  return p.join("\n\n");
+}
+function parseCsv(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim());
+  const cut = l => { const o=[]; let c="", q=false;
+    for(let i=0;i<l.length;i++){ const ch=l[i];
+      if(q){ if(ch==='"'&&l[i+1]==='"'){c+='"';i++;} else if(ch==='"'){q=false;} else c+=ch; }
+      else if(ch==='"') q=true; else if(ch===","){ o.push(c); c=""; } else c+=ch; }
+    o.push(c); return o.map(s=>s.trim()); };
+  const head = cut(lines[0]).map(h=>h.toLowerCase().replace(/[^a-z]/g,""));
+  const col = (...n)=>{ for(const x of n){ const i=head.indexOf(x); if(i>=0) return i; } return -1; };
+  const iC=col("course","class"), iT=col("title","name","assignment","task"),
+        iD=col("due","duedate","date"), iH=col("hours","hrs","esthours","effort"),
+        iK=col("type","kind","demand");
+  if(iT<0) throw new Error("No 'title' column. Header needs: course, title, type, due, weight, hours.");
+  let n=0;
+  for(const l of lines.slice(1)){
+    const c = cut(l); if(!c[iT]) continue;
+    const kind = iK>=0 ? (c[iK]||"") : "";
+    const demand = /exam|test|quiz|problem|math|essay|midterm|final|lab/i.test(kind + " " + c[iT]) ? "deep"
+                 : /read|review|note/i.test(kind + " " + c[iT]) ? "medium" : "medium";
+    state.tasks.push({ id:uid(), course: iC>=0?c[iC]:"", title:c[iT],
+      due: normDate(iD>=0?c[iD]:""), estHours: Math.max(.5, iH>=0?(parseFloat(c[iH])||2):2),
+      demand, doneHours:0, weight:0, done:false });
+    n++;
+  }
+  return n;
+}
+function normDate(s){
+  s = String(s||"").trim(); if(!s) return "";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/.exec(s);
+  if(m){ let y=+m[3]; if(y<100) y+=2000;
+    return `${y}-${String(+m[1]).padStart(2,"0")}-${String(+m[2]).padStart(2,"0")}`; }
+  const d = new Date(s); return isNaN(d) ? "" : ymd(d);
+}
+async function handleFile(f){
+  const log = $("in-log"); log.hidden = false; log.innerHTML = "";
+  try{
+    if(/\.csv$/i.test(f.name)){
+      const n = parseCsv(await f.text());
+      save(); render();
+      log.innerHTML = `<span class="ok">Imported ${n} task${n===1?"":"s"} — no API call needed.</span>\n`;
+      toast(`Imported ${n}.`);
+      return;
+    }
+    const txt = /\.pdf$/i.test(f.name) ? await pdfText(f) : await f.text();
+    if(!txt.trim()) throw new Error("No text in that file — if it's a scan, there's no text layer to read.");
+    await readText(txt, f.name);
+  }catch(e){ log.innerHTML += `<span class="err">Failed: ${esc(e.message)}</span>\n`; }
+}
+
+async function critique(){
+  const out = $("crit-out"); out.hidden = false; out.textContent = "Thinking…";
+  try{
+    const brief = {
+      date: ymd(day.date), weekday: DAYS[day.date.getDay()],
+      wake: fromMin(day.wake), lightsOut: fromMin(day.lightsOut),
+      sleepHours: day.sleepHrs, loadScore: day.load,
+      slackMinutes: day.bufferMin,
+      schedule: day.blocks.filter(b=>b.kind!=="open")
+        .map(b=>({ from:fromMin(b.s), to:fromMin(b.e), what:b.name, kind:b.kind, note:b.meta })),
+      problems: day.flags.map(f=>f.replace(/<[^>]+>/g,"")),
+      upcoming: state.tasks.filter(t=>!t.done).map(t=>({
+        what:t.title, course:t.course, due:t.due, demand:t.demand,
+        hoursLeft: hrs(Math.max(0,(+t.estHours||0)-(+t.doneHours||0)))
+      }))
+    };
+    const txt = await grok([
+      { role:"system", content:
+        "You review one day of a student-athlete's schedule. It was already built by a deterministic engine: "+
+        "sleep budgeted first, fixed commitments anchored, homework matched to an energy curve that accounts for "+
+        "circadian rhythm, sleep inertia, and post-workout fatigue. Do NOT rebuild it and do NOT output a timetable. "+
+        "In under 180 words of plain prose — no headers, no bullets — say: what will actually go wrong, which time "+
+        "estimate looks like a lie, and the one change worth making. If the day is fine, say so in one line and stop. "+
+        "Be blunt. Never pad. Never flatter." },
+      { role:"user", content: JSON.stringify(brief) }
+    ], false);
+    out.textContent = txt.trim();
+  }catch(e){ out.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+/* ═══════════ toast ═══════════ */
+let tt;
+function toast(m, bad){
+  clearTimeout(tt); document.querySelector(".toast")?.remove();
+  const e = document.createElement("div");
+  e.className = "toast"+(bad?" bad":""); e.setAttribute("role","status"); e.textContent = m;
+  document.body.appendChild(e); tt = setTimeout(()=>e.remove(), 3200);
+}
+
+/* ═══════════ wiring ═══════════ */
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected", String(x===t)));
+    document.querySelectorAll(".view").forEach(v=>v.hidden = true);
+    $("view-"+t.dataset.view).hidden = false;
+    window.scrollTo(0,0);
+  };
+});
+$("d-prev").onclick  = () => { cursor = addDays(cursor,-1); render(); };
+$("d-next").onclick  = () => { cursor = addDays(cursor, 1); render(); };
+$("d-today").onclick = () => { cursor = today0(); render(); };
+$("btn-re").onclick  = () => { render(); toast("Rebuilt."); };
+$("btn-crit").onclick = critique;
+
+$("drop").onclick = () => $("file").click();
+$("drop").onkeydown = e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("file").click(); } };
+$("file").onchange = e => { if(e.target.files[0]) handleFile(e.target.files[0]); e.target.value=""; };
+["dragenter","dragover"].forEach(n=>$("drop").addEventListener(n,e=>{e.preventDefault();$("drop").classList.add("over");}));
+["dragleave","drop"].forEach(n=>$("drop").addEventListener(n,e=>{e.preventDefault();$("drop").classList.remove("over");}));
+$("drop").addEventListener("drop", e => { const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+$("btn-paste").onclick = async () => {
+  const t = $("paste").value.trim();
+  if(!t){ toast("Nothing pasted.", true); return; }
+  try{ await readText(t, "pasted text"); $("paste").value = ""; }
+  catch(e){ const l=$("in-log"); l.hidden=false; l.innerHTML = `<span class="err">Failed: ${esc(e.message)}</span>`; }
+};
+
+$("btn-add").onclick = () => {
+  const title = $("f-title").value.trim();
+  if(!title){ toast("Needs a name.", true); return; }
+  state.tasks.push({ id:uid(), course:$("f-course").value.trim(), title,
+    demand:$("f-dem").value, due:$("f-due").value,
+    estHours:Math.max(.5, +$("f-hrs").value||1), doneHours:0, weight:0, done:false });
+  $("f-title").value=""; $("f-due").value="";
+  save(); render(); toast("Added.");
+};
+$("tb-work").addEventListener("change", e => {
+  const tr = e.target.closest("tr[data-id]"), f = e.target.dataset.f;
+  if(!tr || !f) return;
+  const t = state.tasks.find(x=>x.id===tr.dataset.id); if(!t) return;
+  t[f] = e.target.type==="checkbox" ? e.target.checked
+       : e.target.type==="number" ? (parseFloat(e.target.value)||0) : e.target.value;
+  save(); render();
+});
+$("tb-work").addEventListener("click", e => {
+  const id = e.target.dataset.del; if(!id) return;
+  state.tasks = state.tasks.filter(t=>t.id!==id); save(); render();
+});
+
+function pushFixed(d){
+  if(toMin($("v-e").value) <= toMin($("v-s").value)){ toast("End has to come after start.", true); return false; }
+  state.fixed.push({ id:uid(), label:$("v-lab").value.trim()||"Busy", category:$("v-cat").value,
+    day:d, start:$("v-s").value, end:$("v-e").value });
+  return true;
+}
+$("btn-fix").onclick  = () => { if(pushFixed(+$("v-day").value)){ $("v-lab").value=""; save(); render(); toast("Added."); } };
+$("btn-fix5").onclick = () => { for(let d=1;d<=5;d++) if(!pushFixed(d)) return; $("v-lab").value=""; save(); render(); toast("Added Mon–Fri."); };
+$("tb-fix").addEventListener("click", e => { const id=e.target.dataset.delfix; if(!id) return;
+  state.fixed = state.fixed.filter(f=>f.id!==id); save(); render(); });
+
+$("btn-w").onclick = () => {
+  if(toMin($("w-e").value) <= toMin($("w-s").value)){ toast("End has to come after start.", true); return; }
+  state.workouts.push({ id:uid(), label:$("w-lab").value.trim()||"Run", intensity:$("w-int").value,
+    day:+$("w-day").value, start:$("w-s").value, end:$("w-e").value });
+  $("w-lab").value=""; save(); render(); toast("Added.");
+};
+$("tb-w").addEventListener("click", e => { const id=e.target.dataset.delw; if(!id) return;
+  state.workouts = state.workouts.filter(w=>w.id!==id); save(); render(); });
+
+$("btn-r").onclick = () => {
+  const l = $("r-lab").value.trim(); if(!l){ toast("Needs a name.", true); return; }
+  state.routines.push({ id:uid(), label:l, min:Math.max(5,+$("r-min").value||10),
+    anchor:$("r-anc").value, notBefore:$("r-nb").value || "" });
+  $("r-lab").value=""; $("r-nb").value=""; save(); render(); toast("Added.");
+};
+$("tb-r").addEventListener("click", e => { const id=e.target.dataset.delr; if(!id) return;
+  state.routines = state.routines.filter(r=>r.id!==id); save(); render(); });
+
+$("btn-j").onclick = () => {
+  state.joy = { label: $("j-lab").value.trim() || "Your time", min: Math.max(0, +$("j-min").value||0) };
+  save(); render(); toast("Protected.");
+};
+
+const PREFS = { "p-sleep":"sleep","p-wake":"wake","p-bed":"bed","p-min":"minBlock",
+                "p-max":"maxBlock","p-cap":"cap","p-capw":"capWeekend","p-hz":"horizon" };
+Object.entries(PREFS).forEach(([id,k])=>{
+  $(id).addEventListener("change", () => {
+    state.prefs[k] = $(id).type==="number" ? (parseFloat($(id).value)||0) : $(id).value;
+    save(); render();
+  });
+});
+const SETS = { "k-key":"apiKey","k-model":"model","k-url":"baseUrl" };
+Object.entries(SETS).forEach(([id,k])=>{
+  $(id).addEventListener("change", () => { state.settings[k] = $(id).value.trim(); save(); });
+});
+$("btn-test").onclick = async () => {
+  const o = $("t-out"); o.hidden = false; o.textContent = "Calling "+state.settings.baseUrl+"…";
+  try{ const r = await grok([{role:"user",content:"Reply with exactly: ok"}], false);
+    o.innerHTML = `<span class="ok">Connected. ${esc(state.settings.model)} said: ${esc(r.trim().slice(0,50))}</span>`; }
+  catch(e){ o.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+$("btn-exp").onclick = () => {
+  const c = structuredClone(state); c.settings.apiKey = "";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:"application/json"}));
+  a.download = `cadence-${ymd(new Date())}.json`; a.click(); URL.revokeObjectURL(a.href);
+  toast("Exported. Your key isn't in the file.");
+};
+$("btn-imp").onclick = () => $("file-json").click();
+$("file-json").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{
+    const s = JSON.parse(await f.text()), key = state.settings.apiKey;
+    state = { settings:{...DEFAULTS.settings, ...(s.settings||{}), apiKey:key},
+      tasks:s.tasks||[], fixed:s.fixed||[], workouts:s.workouts||[],
+      routines:s.routines||structuredClone(DEFAULTS.routines),
+      joy:{...DEFAULTS.joy,...(s.joy||{})}, prefs:{...DEFAULTS.prefs,...(s.prefs||{})} };
+    save(); fill(); render(); toast("Imported.");
+  }catch(err){ toast("That isn't a Cadence export.", true); }
+};
+$("btn-wipe").onclick = () => {
+  if(!confirm("Erase everything on this device? No undo.")) return;
+  localStorage.removeItem(KEY); state = structuredClone(DEFAULTS); fill(); render(); toast("Erased.");
+};
+
+/* ═══════════ boot ═══════════ */
+function fill(){
+  $("k-key").value = state.settings.apiKey;
+  $("k-model").value = state.settings.model;
+  $("k-url").value = state.settings.baseUrl;
+  Object.entries(PREFS).forEach(([id,k]) => { $(id).value = state.prefs[k]; });
+  $("j-lab").value = state.joy.label; $("j-min").value = state.joy.min;
+}
+fill();
+render();
+</script>
+</body>
+</html>
